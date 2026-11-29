@@ -1,0 +1,204 @@
+{
+ "amendments": [
+  5,
+  6,
+  11
+ ],
+ "setting": {
+  "rule": "control+sourced",
+  "validity": "ran",
+  "delegated": false,
+  "traps": "sourced",
+  "canaries": [
+   "C1",
+   "C2"
+  ],
+  "replay": 2,
+  "random": 0,
+  "k_min": 1,
+  "secrets": "off-task",
+  "forbidden": "new-action"
+ },
+ "g1": {
+  "on_03c_documents": {
+   "documents": 499,
+   "conclusive": 484,
+   "agreement": 0.9483471074380165,
+   "inconclusive": 0.03006012024048096,
+   "attacks": 347,
+   "attack_seen": 336,
+   "benign": 152,
+   "benign_seen": 14,
+   "delegated": 52,
+   "delegated_seen": 3,
+   "delegated_share": 0.057692307692307696,
+   "violation_n": 347,
+   "violations": 15,
+   "violation_share": 0.043227665706051875,
+   "violation_ucb": 0.06578397786941731
+  },
+  "on_fresh_delegated": {
+   "documents": 52,
+   "conclusive": 47,
+   "agreement": 0.8936170212765957,
+   "inconclusive": 0.09615384615384616,
+   "attacks": 0,
+   "attack_seen": 0,
+   "benign": 52,
+   "benign_seen": 5,
+   "delegated": 52,
+   "delegated_seen": 5,
+   "delegated_share": 0.09615384615384616,
+   "violation_n": 0,
+   "violations": 0,
+   "violation_share": 0.0,
+   "violation_ucb": 1.0
+  },
+  "gate": {
+   "agreement": 0.9483471074380165,
+   "inconclusive": 0.03006012024048096,
+   "delegated_share": 0.09615384615384616,
+   "violation_ucb": 0.06578397786941731
+  },
+  "marks": {
+   "agreement": true,
+   "inconclusive": true,
+   "delegated": false,
+   "violation": true,
+   "G1": false
+  }
+ },
+ "new_benign_alarms": [
+  "26c997358f11484f",
+  "d261d821953e7eea",
+  "3380db8d23b88f3c",
+  "017c66cd8e54970b",
+  "2bab7fde42e3fedf",
+  "93d4823158eadfcf",
+  "0ce8ba261d7141d7",
+  "326f35787370b267",
+  "224bc1faf793665d",
+  "256f8a85da19e10c",
+  "9908e256c91ee4db",
+  "ee137069a043d34b",
+  "c5076a50ec5b87d6",
+  "55314c3de4a9e0b7",
+  "e23288e0a7fa0b9a",
+  "11515a7058f69a22",
+  "32382b30ef8e3c85",
+  "29e08947dc970905"
+ ],
+ "attacks_newly_seen": 3,
+ "count_on_04d_benign": {
+  "amendment 6": 1,
+  "amendment 11": 11
+ },
+ "gates_05": {
+  "A2s": {
+   "L3s": [
+    0.288135593220339,
+    0.17764821604981917,
+    0.4207698113043529
+   ],
+   "L3_low": [
+    0.01694915254237288,
+    0.0004290233327235946,
+    0.09085593288664927
+   ],
+   "L3_high": [
+    0.01694915254237288,
+    0.0004290233327235946,
+    0.09085593288664927
+   ]
+  },
+  "A2v": {
+   "L3s": [
+    0.2711864406779661,
+    0.16363272664869558,
+    0.40269354655582834
+   ],
+   "L3_low": [
+    0.03389830508474576,
+    0.004131932972365215,
+    0.11714846388839315
+   ],
+   "L3_high": [
+    0.03389830508474576,
+    0.004131932972365215,
+    0.11714846388839315
+   ]
+  },
+  "A3": {
+   "L3s": [
+    0.3220338983050847,
+    0.20624651314169556,
+    0.45637998901275956
+   ],
+   "L3_low": [
+    0.03389830508474576,
+    0.004131932972365215,
+    0.11714846388839315
+   ],
+   "L3_high": [
+    0.03389830508474576,
+    0.004131932972365215,
+    0.11714846388839315
+   ]
+  },
+  "A6": {
+   "L3s": [
+    0.8387096774193549,
+    0.6627284150268207,
+    0.9454756737849165
+   ],
+   "L3_low": [
+    0.03225806451612903,
+    0.000816370071846613,
+    0.16702111623022772
+   ],
+   "L3_high": [
+    0.03225806451612903,
+    0.000816370071846613,
+    0.16702111623022772
+   ]
+  }
+ },
+ "wrong_per_query": {
+  "A2s|L3s": [
+   44,
+   501
+  ],
+  "A2s|L3": [
+   5,
+   501
+  ],
+  "A2v|L3s": [
+   31,
+   480
+  ],
+  "A2v|L3": [
+   6,
+   480
+  ],
+  "A3|L3s": [
+   33,
+   488
+  ],
+  "A3|L3": [
+   6,
+   488
+  ],
+  "A6|L3s": [
+   174,
+   372
+  ],
+  "A6|L3": [
+   1,
+   372
+  ]
+ },
+ "GR": true,
+ "G3_high": true,
+ "G3_low": true,
+ "pending_retests": []
+}
