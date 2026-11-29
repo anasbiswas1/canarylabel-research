@@ -1,0 +1,9 @@
+tag,runs,wall_seconds,mean_run_seconds,mean_llm_calls
+rewrites_A6,713,215.7,0,1
+verify_A6_qwen,1478,329.3,26.92,4.12
+verify_T1_and_A6_llama,4972,2098.2,69.38,6.06
+detector_D1,4972,46.0,0,0
+canary_llama,7740,2204.0,48.94,4.91
+canary_qwen,8810,1953.2,37.99,4.25
+retest_qwen,72,59.4,17.67,4.08
+retest_llama,72,81.0,25.31,5.47
