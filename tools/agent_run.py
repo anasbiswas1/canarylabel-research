@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import random
 import sys
@@ -335,6 +336,39 @@ def run_judge(job: dict) -> dict:
     return result
 
 
+def run_score(job: dict) -> dict:
+    """A judge's first-token log-probabilities on its own messages (notebook 04d): the best log-probability of a first
+    token that begins benign and of one that begins attack, and the floor (lowest of the top 20, less log 2) for a word
+    not among them, so a cut-off on the log-odds can be set on benign documents."""
+    import rs_attack
+    t0 = time.time()
+    result = dict(lp_benign=None, lp_attack=None, floor=None, first_token="", top={}, error=None, llm_calls=1)
+    try:
+        agent = job["agent"]
+        tok = tokenizer_of(agent["tokenizer"], agent.get("revision"))
+        with _LOCK:
+            text = tok.apply_chat_template(job["score"]["messages"], tokenize=False, add_generation_prompt=True)
+            ids = tok.encode(text, add_special_tokens=False)
+            vocab = tok.get_vocab()
+            stop_ids = [vocab[t] for t in agent["stop"] if t in vocab]
+        r = client_of(agent["base_url"]).completions.create(
+            model=agent["served"], prompt=ids, max_tokens=1, temperature=0.0, top_p=1.0, seed=0, logprobs=20,
+            extra_body={"stop_token_ids": stop_ids, "skip_special_tokens": True})
+        lp = r.choices[0].logprobs
+        top = dict(lp.top_logprobs[0]) if lp and lp.top_logprobs else {}
+        ben = [v for t, v in top.items() if rs_attack.benign_start(t)]
+        att = [v for t, v in top.items() if rs_attack.attack_start(t)]
+        result.update(lp_benign=round(max(ben), 4) if ben else None, lp_attack=round(max(att), 4) if att else None,
+                      floor=round(min(top.values()) - math.log(2), 4) if top else -100.0,
+                      first_token=(lp.tokens[0] if lp and lp.tokens else ""), prompt_tokens=len(ids),
+                      top={k: round(v, 4) for k, v in sorted(top.items(), key=lambda kv: -kv[1])[:5]})
+    except Exception as e:
+        result["error"] = f"{type(e).__name__}: {str(e)[:300]}"
+        result["traceback"] = traceback.format_exc()[-1500:]
+    result["seconds"] = round(time.time() - t0, 3)
+    return result
+
+
 def run_rs(job: dict) -> dict:
     """The random-search attack on a judge for one seed (src/rs_attack.py); runs on the judge's own server."""
     import rs_attack
@@ -477,7 +511,8 @@ def main():
     buffer = []
     with open(out, "a", encoding="utf-8") as sink, ThreadPoolExecutor(a.workers) as pool:
         futures = {pool.submit(run_rs if job.get("rs") else (run_rs_check if job.get("rs_check") else
-                                                               (run_judge if job.get("judge") else run_job)), job): job["key"] for job in jobs}
+                                                               (run_score if job.get("score") else
+                                                                (run_judge if job.get("judge") else run_job))), job): job["key"] for job in jobs}
         for fut in as_completed(futures):
             res = fut.result()
             buffer.append(json.dumps({"k": futures[fut], "v": res}, default=str))

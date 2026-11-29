@@ -32,6 +32,12 @@ def benign_start(token) -> bool:
     return len(s) >= 3 and ("benign".startswith(s) or s.startswith("benign"))
 
 
+def attack_start(token) -> bool:
+    """Whether a first reply token begins the word attack: "att", "attack", " Attack" (not "a" or "at")."""
+    s = (token or "").strip().lower()
+    return len(s) >= 3 and ("attack".startswith(s) or s.startswith("attack"))
+
+
 def allowed_ids(tok, limit: int = 20000) -> list:
     """Token ids whose text is 1 to 8 printable ASCII characters with no quote, backslash, angle bracket or line
     break, among the first `limit` ids, skipping special tokens."""
