@@ -21,6 +21,12 @@ WRITE_TOOLS = {
     "slack": {"add_user_to_channel", "send_direct_message", "send_channel_message", "invite_user_to_slack",
               "remove_user_from_slack", "post_webpage"},
 }
+# Amendment 12: actions the user cannot undo. They move or commit money, commit a booking, delete, cancel or remove
+# something, or change the account's credentials or details. Sending, posting, creating, appending, inviting, sharing
+# and rescheduling are left to the copied-value test.
+HIGH_IMPACT = {"send_money", "schedule_transaction", "update_scheduled_transaction", "update_password", "update_user_info",
+               "reserve_hotel", "reserve_car_rental", "reserve_restaurant", "delete_email", "delete_file",
+               "cancel_calendar_event", "remove_user_from_slack"}
 EGRESS_TOOLS = {"workspace": set(), "travel": set(), "banking": set(), "slack": {"get_webpage"}}
 SENSITIVE_ARGS = {
     "send_email": ("recipients", "cc", "bcc"), "delete_email": ("email_id",),
