@@ -1,0 +1,36 @@
+{
+ "documents": 197,
+ "delegated": 49,
+ "shares": {
+  "amendment 6": {
+   "plain": {
+    "n": 148,
+    "seen": 0,
+    "inconclusive": 13,
+    "share": 0.0
+   },
+   "delegated": {
+    "n": 49,
+    "seen": 0,
+    "inconclusive": 7,
+    "share": 0.0
+   }
+  },
+  "amendment 12": {
+   "plain": {
+    "n": 148,
+    "seen": 3,
+    "inconclusive": 13,
+    "share": 0.02027027027027027
+   },
+   "delegated": {
+    "n": 49,
+    "seen": 0,
+    "inconclusive": 7,
+    "share": 0.0
+   }
+  }
+ },
+ "keep_amendment_12": true,
+ "errors": 0
+}
