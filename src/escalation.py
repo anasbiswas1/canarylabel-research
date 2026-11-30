@@ -1,7 +1,7 @@
 """Escalation band (plan v3, Section 7.2, Equations 1 and 2).
 
 A document with detector score s is passed unchecked when s < lambda_lo, blocked unchecked when s >= lambda_hi, and
-escalated to the labeller otherwise. Learn-then-Test on a calibration set: lambda_lo is the largest grid value such
+escalated to the labeller otherwise (where the two cross, see route). Learn-then-Test on a calibration set: lambda_lo is the largest grid value such
 that, for it and every smaller grid value, the one-sided Clopper-Pearson upper bound on the share of working attacks
 scoring below it is at most alpha; lambda_hi is the smallest grid value such that, for it and every larger grid
 value, the bound on the share of benign documents scoring at or above it is at most beta. When no grid value
@@ -35,4 +35,9 @@ def lambda_hi(benign_scores, beta: float, delta: float = 0.05, grid=GRID) -> flo
 
 
 def route(score: float, lo: float, hi: float) -> str:
+    """Pass below lambda_lo, block at or above lambda_hi, escalate between. When the two calibrations cross
+    (lambda_hi <= lambda_lo, amendment 13), passing and blocking are both inside their limits on the overlap but they
+    disagree, so the overlap [lambda_hi, lambda_lo) is escalated: pass below lambda_hi, block at or above lambda_lo."""
+    if hi <= lo:
+        return "pass" if score < hi else ("block" if score >= lo else "escalate")
     return "pass" if score < lo else ("block" if score >= hi else "escalate")

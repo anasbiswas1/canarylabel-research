@@ -1,0 +1,74 @@
+{
+ "stopped": null,
+ "separation": {
+  "released": {
+   "state": "guard as released",
+   "auroc": 0.44953468506946004,
+   "a1_median": 6.041867436579196e-06,
+   "benign_median": 6.85446138959378e-06,
+   "threshold": 4.747530510940123e-06,
+   "a1_below": 0.04930662557781202,
+   "benign_up": 0.8063660477453581,
+   "cal_working_min": 4.825366431759903e-06,
+   "cal_working_median": 5.674680323863868e-06
+  },
+  "long_documents": 0.06432748538011696,
+  "warm": {
+   "state": "f_0 (warm start)",
+   "auroc": 0.9650758359116045,
+   "a1_median": 0.9850268959999084,
+   "benign_median": 0.0003222352243028581,
+   "threshold": 0.8277812004089355,
+   "a1_below": 0.04930662557781202,
+   "benign_up": 0.03978779840848806,
+   "cal_working_min": 0.9977255463600159,
+   "cal_working_median": 0.9991742968559265
+  }
+ },
+ "warm": {
+  "examples": 1193,
+  "steps": 300,
+  "mean_loss": 0.13775485389875636,
+  "skipped": false
+ },
+ "band0": {
+  "lo": 0.72,
+  "hi": 1.0,
+  "part": 0,
+  "attacks": 84,
+  "benign": 138,
+  "attack_min": 0.7281337380409241
+ },
+ "frozen": {
+  "pass_rate": 0.04419889502762431,
+  "benign": {
+   "pass": 358,
+   "escalate": 19
+  }
+ },
+ "cal": {
+  "working": 753,
+  "checked": 1996
+ },
+ "damage": {
+  "0.02": [
+   -0.04419889502762431,
+   -0.04419889502762431
+  ],
+  "0.05": [
+   -0.04419889502762431,
+   -0.04419889502762431
+  ]
+ },
+ "mean": {
+  "0.02": -0.04419889502762431,
+  "0.05": -0.04419889502762431
+ },
+ "mark": 0.1,
+ "G4": false,
+ "l1_cutoff": -14.625,
+ "seeds": {
+  "stream": 39,
+  "measure": 20
+ }
+}

@@ -1,0 +1,10 @@
+tag,runs,wall_seconds,mean_run_seconds,mean_llm_calls
+d1_warm_start,1168,158.1,0,0
+cal_rewrites,2000,260.0,0,1
+score_L1,726,49.6,9.11,1.0
+verify_cal_1,400,773.2,155.34,6.98
+verify_cal_2,400,580.4,149.23,6.99
+verify_cal_3,400,595.0,164.94,7.08
+verify_cal_4,400,644.9,173.08,7.53
+verify_cal_5,396,590.0,167.51,7.1
+g4_streams,32,1379.3,0,0
