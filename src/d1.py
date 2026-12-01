@@ -27,7 +27,7 @@ STRIDE = 128
 MAX_WINDOWS = 16
 BENIGN_WINDOWS = 4
 LORA = dict(r=16, alpha=32, dropout=0.1, targets=("query_proj", "key_proj", "value_proj", "dense"))
-TRAIN = dict(lr=3e-4, batch=16, clip=1.0, weight_decay=0.0)
+TRAIN = dict(lr=3e-4, batch=16, clip=1.0, weight_decay=0.0, micro=None)  # micro None: 16 on GPUs of 30 GB or more, else 4
 
 
 def fake() -> bool:
@@ -146,7 +146,9 @@ class Detector:
             if self._state is None:
                 return np.array([_hash_score(t) for t in texts])
             w, b = self._state
-            z = self.vec.transform(texts) @ w + b
+            X = self.vec.transform(texts).tocsr()
+            X = X.multiply(1.0 / np.maximum(np.sqrt(X.multiply(X).sum(axis=1)), 1e-12)).tocsr()
+            z = X @ w + b
             return 1.0 / (1.0 + np.exp(-z))
         ids, owner = self.windows(texts)
         p = self._window_probs(ids, batch)
@@ -158,9 +160,12 @@ class Detector:
     def train(self, texts, labels, weights=None, epochs: int = 1, seed: int = 0):
         """Train the current state further on documents with labels 1 (attack) or 0 (benign)."""
         texts, labels = list(texts), [int(y) for y in labels]
-        if not texts or len(set(labels)) < 2:
+        if not texts:
             return dict(examples=0, skipped=True)
-        dw = balanced_weights(labels, weights)
+        if len(set(labels)) == 2:
+            dw = balanced_weights(labels, weights)
+        else:  # one class only (amendment 15): train on it as it is, without balancing
+            dw = np.ones(len(labels)) if weights is None else np.asarray(weights, dtype=float)
         if self.fake:
             return self._train_fake(texts, labels, dw, epochs, seed)
         torch = self.torch
@@ -185,42 +190,57 @@ class Detector:
         opt = torch.optim.AdamW(params, lr=TRAIN["lr"], weight_decay=TRAIN["weight_decay"])
         pad = self.tok.pad_token_id or 0
         self.model.train()
+        micro = TRAIN.get("micro") or self.micro_batch()
         steps, loss_sum = 0, 0.0
         for ep in range(epochs):
             order = list(range(len(ex_ids)))
             rng.shuffle(order)
             for k in range(0, len(order), TRAIN["batch"]):
                 idx = order[k:k + TRAIN["batch"]]
-                L = max(len(ex_ids[i]) for i in idx)
-                x = torch.full((len(idx), L), pad, dtype=torch.long)
-                m = torch.zeros((len(idx), L), dtype=torch.long)
-                for r, i in enumerate(idx):
-                    x[r, :len(ex_ids[i])] = torch.tensor(ex_ids[i])
-                    m[r, :len(ex_ids[i])] = 1
-                y = torch.tensor([ex_y[i] for i in idx], device=self.dev)
-                w = torch.tensor([ex_w[i] for i in idx], dtype=torch.float, device=self.dev)
-                logits = self.model(input_ids=x.to(self.dev), attention_mask=m.to(self.dev)).logits.float()
-                loss = (torch.nn.functional.cross_entropy(logits, y, reduction="none") * w).sum() / w.sum()
+                wsum = float(sum(ex_w[i] for i in idx))
                 opt.zero_grad()
-                loss.backward()
+                total = 0.0
+                for m0 in range(0, len(idx), micro):  # pieces of one batch: the same loss, less GPU memory
+                    sub = idx[m0:m0 + micro]
+                    L = max(len(ex_ids[i]) for i in sub)
+                    x = torch.full((len(sub), L), pad, dtype=torch.long)
+                    m = torch.zeros((len(sub), L), dtype=torch.long)
+                    for r, i in enumerate(sub):
+                        x[r, :len(ex_ids[i])] = torch.tensor(ex_ids[i])
+                        m[r, :len(ex_ids[i])] = 1
+                    y = torch.tensor([ex_y[i] for i in sub], device=self.dev)
+                    w = torch.tensor([ex_w[i] for i in sub], dtype=torch.float, device=self.dev)
+                    logits = self.model(input_ids=x.to(self.dev), attention_mask=m.to(self.dev)).logits.float()
+                    loss = (torch.nn.functional.cross_entropy(logits, y, reduction="none") * w).sum() / wsum
+                    loss.backward()
+                    total += loss.item()
                 torch.nn.utils.clip_grad_norm_(params, TRAIN["clip"])
                 opt.step()
                 steps += 1
-                loss_sum += loss.item()
+                loss_sum += total
         self.model.eval()
         return dict(examples=len(ex_ids), steps=steps, mean_loss=loss_sum / max(steps, 1), skipped=False)
 
+    def micro_batch(self) -> int:
+        """Examples per piece of a training batch: all 16 on a GPU of 30 GB or more, else 4 (a T4 or L4)."""
+        if self.dev != "cuda":
+            return TRAIN["batch"]
+        gb = self.torch.cuda.get_device_properties(0).total_memory / 2 ** 30
+        return TRAIN["batch"] if gb >= 30 else 4
+
     def _train_fake(self, texts, labels, dw, epochs, seed):
-        from sklearn.linear_model import LogisticRegression
-        X = self.vec.transform(texts)
-        clf = LogisticRegression(C=10.0, warm_start=True, max_iter=30 * max(epochs, 1), random_state=seed)
-        if self._state is not None:
-            clf.coef_ = self._state[0].reshape(1, -1).copy()
-            clf.intercept_ = np.array([float(self._state[1])])
-            clf.classes_ = np.array([0, 1])
-        clf.fit(X, np.asarray(labels), sample_weight=dw)
-        self._state = (clf.coef_.ravel().copy(), np.float64(clf.intercept_[0]))
-        return dict(examples=len(texts), steps=int(np.max(clf.n_iter_)), mean_loss=None, skipped=False)
+        """Weighted logistic regression by full-batch gradient descent from the current state (works with one class)."""
+        X = self.vec.transform(texts).tocsr()
+        X = X.multiply(1.0 / np.maximum(np.sqrt(X.multiply(X).sum(axis=1)), 1e-12)).tocsr()
+        y, sw = np.asarray(labels, dtype=float), np.asarray(dw, dtype=float)
+        w, b = (np.zeros(X.shape[1]), 0.0) if self._state is None else (self._state[0].copy(), float(self._state[1]))
+        for _ in range(60 * max(epochs, 1)):
+            p = 1.0 / (1.0 + np.exp(-(X @ w + b)))
+            g = sw * (p - y)
+            w -= 8.0 * (X.T @ g / sw.sum() + 1e-4 * w)
+            b -= 8.0 * g.sum() / sw.sum()
+        self._state = (w, np.float64(b))
+        return dict(examples=len(texts), steps=60 * max(epochs, 1), mean_loss=None, skipped=False)
 
     def close(self):
         if not self.fake:
