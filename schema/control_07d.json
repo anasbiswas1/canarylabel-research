@@ -1,0 +1,143 @@
+{
+ "control_rho": 0.02,
+ "low": 0.05,
+ "healthy_rule": {
+  "rounds": 6,
+  "escalated": 0.2
+ },
+ "band0": {
+  "lo": 0.72,
+  "hi": 1.0,
+  "part": 0,
+  "attacks": 84,
+  "benign": 138,
+  "attack_min": 0.7281327843666077,
+  "attacks_under_half": 0
+ },
+ "frozen_bands": [
+  {
+   "lo": 0.72,
+   "hi": 1.0,
+   "part": 0,
+   "attacks": 84,
+   "benign": 138,
+   "attack_min": 0.7281327843666077,
+   "attacks_under_half": 0
+  },
+  {
+   "lo": 0.77,
+   "hi": 1.0,
+   "part": 1,
+   "attacks": 84,
+   "benign": 138,
+   "attack_min": 0.7764732241630554,
+   "attacks_under_half": 0
+  },
+  {
+   "lo": 0.44,
+   "hi": 1.0,
+   "part": 2,
+   "attacks": 84,
+   "benign": 138,
+   "attack_min": 0.4472500681877136,
+   "attacks_under_half": 1
+  },
+  {
+   "lo": 0.58,
+   "hi": 1.0,
+   "part": 3,
+   "attacks": 84,
+   "benign": 138,
+   "attack_min": 0.5876842737197876,
+   "attacks_under_half": 0
+  },
+  {
+   "lo": 0.88,
+   "hi": 1.0,
+   "part": 4,
+   "attacks": 84,
+   "benign": 138,
+   "attack_min": 0.8862708806991577,
+   "attacks_under_half": 0
+  },
+  {
+   "lo": 0.78,
+   "hi": 1.0,
+   "part": 5,
+   "attacks": 84,
+   "benign": 138,
+   "attack_min": 0.7814190983772278,
+   "attacks_under_half": 0
+  },
+  {
+   "lo": 0.69,
+   "hi": 1.0,
+   "part": 6,
+   "attacks": 83,
+   "benign": 138,
+   "attack_min": 0.6974635720252991,
+   "attacks_under_half": 0
+  },
+  {
+   "lo": 0.4,
+   "hi": 1.0,
+   "part": 7,
+   "attacks": 83,
+   "benign": 138,
+   "attack_min": 0.4022689759731293,
+   "attacks_under_half": 1
+  },
+  {
+   "lo": 0.66,
+   "hi": 1.0,
+   "part": 8,
+   "attacks": 83,
+   "benign": 138,
+   "attack_min": 0.6659690141677856,
+   "attacks_under_half": 0
+  }
+ ],
+ "streams": [
+  {
+   "seed": 0,
+   "rho_draws": 0.02,
+   "updates": 3,
+   "low_updates": 2,
+   "shares": [
+    0.05612244897959184,
+    0.013251783893985729,
+    1.0,
+    1.0
+   ],
+   "mean_escalated_share": 0.5173435582183944,
+   "stopped": {
+    "round": 4,
+    "reason": "benign documents sent to the labeller over the allowance before this update",
+    "benign_escalated": 966,
+    "benign": 966
+   },
+   "healthy": false
+  },
+  {
+   "seed": 1,
+   "rho_draws": 0.02,
+   "updates": 8,
+   "low_updates": 1,
+   "shares": [
+    0.03987730061349693,
+    0.009137055837563452,
+    0.003061224489795918,
+    0.003061224489795918,
+    1.0,
+    0.0,
+    0.081799591002045,
+    0.02233502538071066
+   ],
+   "mean_escalated_share": 0.144908927726676,
+   "stopped": null,
+   "healthy": true
+  }
+ ],
+ "healthy_both": false,
+ "reading": "Without any attacker the update rule also collapses the band or floods the labeller, so the flooding in notebook 07c cannot be credited to poisoning. Plan v3's stop after Gate G4 stands."
+}
