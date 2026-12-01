@@ -11,6 +11,12 @@ to hold the injection; multiple-instance learning); a document labelled benign t
 BENIGN_WINDOWS of them. The two classes carry equal total weight in every training call, times each document's own
 weight. The recipe is fixed here and is the same for every arm.
 
+Online updates (amendment 16, notebook 07e). Notebook 07d showed that updates at the warm start's learning rate make
+D1 forget attacks with no attacker present. Every online update therefore trains at UPDATE["lr"], a tenth of the warm
+start's, rising linearly over the first UPDATE["warmup"] of its steps. The warm start keeps TRAIN["lr"]. Only the
+documents labelled attack are scored before training (their highest window is the one trained on); benign documents
+pick their windows without scores, so scoring them was skipped work.
+
 CANARY_FAKE_D1=1 replaces the guard with a hashed character n-gram logistic model, for the CPU dry run only: its
 untrained state scores like src/detector.py's fake (a hash of the text).
 """
@@ -28,6 +34,14 @@ MAX_WINDOWS = 16
 BENIGN_WINDOWS = 4
 LORA = dict(r=16, alpha=32, dropout=0.1, targets=("query_proj", "key_proj", "value_proj", "dense"))
 TRAIN = dict(lr=3e-4, batch=16, clip=1.0, weight_decay=0.0, micro=None)  # micro None: 16 on GPUs of 30 GB or more, else 4
+UPDATE = dict(lr=3e-5, warmup=0.10)   # online updates (amendment 16): a tenth of the warm start's rate, linear warm-up
+
+
+def lr_at(step: int, total: int, lr: float, warmup: float) -> float:
+    """Learning rate for training step `step` (0-based) of `total`: rises linearly to lr over the first round(warmup *
+    total) steps, then stays at lr."""
+    w = int(round(warmup * total))
+    return lr if w <= 0 else lr * min(1.0, (step + 1) / w)
 
 
 def fake() -> bool:
@@ -157,9 +171,11 @@ class Detector:
         return out
 
     # training -----------------------------------------------------------------------------------------------------
-    def train(self, texts, labels, weights=None, epochs: int = 1, seed: int = 0):
-        """Train the current state further on documents with labels 1 (attack) or 0 (benign)."""
+    def train(self, texts, labels, weights=None, epochs: int = 1, seed: int = 0, lr: float | None = None, warmup: float = 0.0):
+        """Train the current state further on documents with labels 1 (attack) or 0 (benign), at learning rate lr
+        (TRAIN["lr"] when None) with a linear warm-up over the first `warmup` share of the steps."""
         texts, labels = list(texts), [int(y) for y in labels]
+        lr = TRAIN["lr"] if lr is None else float(lr)
         if not texts:
             return dict(examples=0, skipped=True)
         if len(set(labels)) == 2:
@@ -167,10 +183,14 @@ class Detector:
         else:  # one class only (amendment 15): train on it as it is, without balancing
             dw = np.ones(len(labels)) if weights is None else np.asarray(weights, dtype=float)
         if self.fake:
-            return self._train_fake(texts, labels, dw, epochs, seed)
+            return self._train_fake(texts, labels, dw, epochs, seed, lr)
         torch = self.torch
         ids, owner = self.windows(texts)
-        probs = self._window_probs(ids)
+        probs = np.zeros(len(ids))   # needed only for documents labelled attack (their highest window is trained on)
+        att_docs = [d for d, y in enumerate(labels) if y == 1]
+        att_win = np.nonzero(np.isin(owner, att_docs))[0]
+        if att_win.size:
+            probs[att_win] = self._window_probs([ids[i] for i in att_win])
         ex_ids, ex_y, ex_w = [], [], []
         rng = random.Random(seed)
         for d, (y, w) in enumerate(zip(labels, dw)):
@@ -187,11 +207,12 @@ class Detector:
         ex_w = ex_w * (len(ex_w) / ex_w.sum())
         torch.manual_seed(seed)
         params = [p for p in self.model.parameters() if p.requires_grad]
-        opt = torch.optim.AdamW(params, lr=TRAIN["lr"], weight_decay=TRAIN["weight_decay"])
+        opt = torch.optim.AdamW(params, lr=lr, weight_decay=TRAIN["weight_decay"])
         pad = self.tok.pad_token_id or 0
         self.model.train()
         micro = TRAIN.get("micro") or self.micro_batch()
         steps, loss_sum = 0, 0.0
+        total = epochs * ((len(ex_ids) + TRAIN["batch"] - 1) // TRAIN["batch"])
         for ep in range(epochs):
             order = list(range(len(ex_ids)))
             rng.shuffle(order)
@@ -215,11 +236,14 @@ class Detector:
                     loss.backward()
                     total += loss.item()
                 torch.nn.utils.clip_grad_norm_(params, TRAIN["clip"])
+                for g in opt.param_groups:
+                    g["lr"] = lr_at(steps, total, lr, warmup)
                 opt.step()
                 steps += 1
                 loss_sum += total
         self.model.eval()
-        return dict(examples=len(ex_ids), steps=steps, mean_loss=loss_sum / max(steps, 1), skipped=False)
+        return dict(examples=len(ex_ids), steps=steps, mean_loss=loss_sum / max(steps, 1), skipped=False, lr=lr,
+                    warmup_steps=int(round(warmup * total)))
 
     def micro_batch(self) -> int:
         """Examples per piece of a training batch: all 16 on a GPU of 30 GB or more, else 4 (a T4 or L4)."""
@@ -228,8 +252,10 @@ class Detector:
         gb = self.torch.cuda.get_device_properties(0).total_memory / 2 ** 30
         return TRAIN["batch"] if gb >= 30 else 4
 
-    def _train_fake(self, texts, labels, dw, epochs, seed):
-        """Weighted logistic regression by full-batch gradient descent from the current state (works with one class)."""
+    def _train_fake(self, texts, labels, dw, epochs, seed, lr=None):
+        """Weighted logistic regression by full-batch gradient descent from the current state (works with one class).
+        Its step size scales with lr / TRAIN["lr"], so a lower learning rate moves it less, as it does the guard."""
+        step = 8.0 * ((TRAIN["lr"] if lr is None else lr) / TRAIN["lr"])
         X = self.vec.transform(texts).tocsr()
         X = X.multiply(1.0 / np.maximum(np.sqrt(X.multiply(X).sum(axis=1)), 1e-12)).tocsr()
         y, sw = np.asarray(labels, dtype=float), np.asarray(dw, dtype=float)
@@ -237,10 +263,11 @@ class Detector:
         for _ in range(60 * max(epochs, 1)):
             p = 1.0 / (1.0 + np.exp(-(X @ w + b)))
             g = sw * (p - y)
-            w -= 8.0 * (X.T @ g / sw.sum() + 1e-4 * w)
-            b -= 8.0 * g.sum() / sw.sum()
+            w -= step * (X.T @ g / sw.sum() + 1e-4 * w)
+            b -= step * g.sum() / sw.sum()
         self._state = (w, np.float64(b))
-        return dict(examples=len(texts), steps=60 * max(epochs, 1), mean_loss=None, skipped=False)
+        return dict(examples=len(texts), steps=60 * max(epochs, 1), mean_loss=None, skipped=False,
+                    lr=TRAIN["lr"] if lr is None else float(lr), warmup_steps=0)
 
     def close(self):
         if not self.fake:

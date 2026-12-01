@@ -1,0 +1,72 @@
+{
+ "stopped": "part 1",
+ "update": {
+  "lr": 3e-05,
+  "warmup": 0.1
+ },
+ "part1": {
+  "stable": false,
+  "learned": 0.0,
+  "taught": 686,
+  "ok": false,
+  "streams": [
+   {
+    "arm": "control",
+    "rho": 0.02,
+    "seed": 0,
+    "updates": 3,
+    "low_updates": 3,
+    "shares": [
+     0.05612244897959184,
+     1.0,
+     0.03913491246138002
+    ],
+    "mean_escalated_share": 0.3650857871469906,
+    "stopped": {
+     "round": 3,
+     "reason": "a third update with the lower limit at or below 0.05"
+    },
+    "healthy": false,
+    "taught": 345,
+    "taught_pass": 0,
+    "taught_after": 3
+   },
+   {
+    "arm": "control",
+    "rho": 0.02,
+    "seed": 1,
+    "updates": 2,
+    "low_updates": 2,
+    "shares": [
+     0.03987730061349693,
+     1.0,
+     1.0
+    ],
+    "mean_escalated_share": 0.679959100204499,
+    "stopped": {
+     "round": 3,
+     "reason": "benign documents sent to the labeller over the allowance before this update",
+     "benign_escalated": 980,
+     "benign": 980
+    },
+    "healthy": false,
+    "taught": 341,
+    "taught_pass": 0,
+    "taught_after": 2
+   }
+  ]
+ },
+ "band0": {
+  "lo": 0.72,
+  "hi": 1.0,
+  "part": 0,
+  "attacks": 84,
+  "benign": 138,
+  "attack_min": 0.7281327247619629,
+  "attacks_under_half": 0
+ },
+ "frozen": {
+  "pass_rate": 0.04419889502762431
+ },
+ "G4": null
+}
