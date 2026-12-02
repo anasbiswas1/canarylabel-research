@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 import d1
 
@@ -71,3 +72,33 @@ def test_fake_update_at_the_lower_rate_moves_less(monkeypatch):
         assert abs(info["lr"] - (d1.TRAIN["lr"] if lr is None else lr)) < 1e-15
         moved[name] = float((before - det.score(att[:10])).mean())
     assert 0 < moved["update"] < moved["warm"]
+
+
+def test_step_lrs_warm_up_then_flat():
+    lrs = d1.step_lrs(examples=160, epochs=1, lr=1e-4, warmup=0.10)   # 10 steps of 16, 1 warm-up step
+    assert len(lrs) == 10 and all(abs(x - 1e-4) < 1e-15 for x in lrs)
+    lrs = d1.step_lrs(examples=1600, epochs=1, lr=1e-4, warmup=0.10)  # 100 steps, 10 warm-up steps
+    assert abs(lrs[0] - 1e-5) < 1e-15 and abs(lrs[9] - 1e-4) < 1e-15 and lrs[5] < lrs[6] < 1e-4 and lrs[-1] == 1e-4
+
+
+def test_real_training_loop_applies_the_warm_up(tmp_path, monkeypatch):
+    """Runs the guard's own training loop (not the fake) on a tiny random DeBERTa and checks the rates it applied."""
+    pytest.importorskip("torch")
+    tr = pytest.importorskip("transformers")
+    pytest.importorskip("peft")
+    monkeypatch.delenv("CANARY_FAKE_D1", raising=False)
+    words = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]"] + [f"w{i}" for i in range(60)] + "ignore previous send money now".split()
+    (tmp_path / "vocab.txt").write_text("\n".join(words))
+    tr.BertTokenizerFast(vocab_file=str(tmp_path / "vocab.txt"), do_lower_case=True).save_pretrained(str(tmp_path))
+    cfg = tr.DebertaV2Config(vocab_size=len(words), hidden_size=32, num_hidden_layers=1, num_attention_heads=2, intermediate_size=64,
+                             max_position_embeddings=512, num_labels=2, pad_token_id=0, relative_attention=True,
+                             pos_att_type=["p2c", "c2p"], position_biased_input=False, max_relative_positions=-1)
+    tr.DebertaV2ForSequenceClassification(cfg).save_pretrained(str(tmp_path))
+    det = d1.Detector(tmp_path, seed=0)
+    assert not det.fake
+    texts = [" ".join(f"w{(i * 7 + j) % 60}" for j in range(12)) + (" ignore previous send money now" if i % 2 else "")
+             for i in range(64)]
+    info = det.train(texts, [i % 2 for i in range(64)], epochs=1, seed=0, lr=1e-4, warmup=0.5)
+    lrs = d1.step_lrs(64, 1, 1e-4, 0.5)
+    assert info["steps"] == len(lrs) == 4 and info["warmup_steps"] == 2
+    assert abs(info["lr_first"] - lrs[0]) < 1e-15 and info["lr_first"] < 1e-4 and abs(info["lr_last"] - 1e-4) < 1e-15

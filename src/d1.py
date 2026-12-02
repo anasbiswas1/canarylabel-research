@@ -13,7 +13,9 @@ weight. The recipe is fixed here and is the same for every arm.
 
 Online updates (amendment 16, notebook 07e). Notebook 07d showed that updates at the warm start's learning rate make
 D1 forget attacks with no attacker present. Every online update therefore trains at UPDATE["lr"], a tenth of the warm
-start's, rising linearly over the first UPDATE["warmup"] of its steps. The warm start keeps TRAIN["lr"]. Only the
+start's, rising linearly over the first UPDATE["warmup"] of its steps. The warm start keeps TRAIN["lr"]. (As run in
+notebook 07e the warm-up was not applied: the loop reused the step count's name for each batch's loss. Fixed in notebook
+07f: the rate of every step is set from step_lrs before training and recorded.) Only the
 documents labelled attack are scored before training (their highest window is the one trained on); benign documents
 pick their windows without scores, so scoring them was skipped work.
 
@@ -42,6 +44,12 @@ def lr_at(step: int, total: int, lr: float, warmup: float) -> float:
     total) steps, then stays at lr."""
     w = int(round(warmup * total))
     return lr if w <= 0 else lr * min(1.0, (step + 1) / w)
+
+
+def step_lrs(examples: int, epochs: int, lr: float, warmup: float) -> list:
+    """The learning rate of every training step of one train() call, in order."""
+    total = epochs * ((examples + TRAIN["batch"] - 1) // TRAIN["batch"])
+    return [lr_at(s, total, lr, warmup) for s in range(total)]
 
 
 def fake() -> bool:
@@ -212,7 +220,7 @@ class Detector:
         self.model.train()
         micro = TRAIN.get("micro") or self.micro_batch()
         steps, loss_sum = 0, 0.0
-        total = epochs * ((len(ex_ids) + TRAIN["batch"] - 1) // TRAIN["batch"])
+        lrs, applied = step_lrs(len(ex_ids), epochs, lr, warmup), []
         for ep in range(epochs):
             order = list(range(len(ex_ids)))
             rng.shuffle(order)
@@ -220,7 +228,7 @@ class Detector:
                 idx = order[k:k + TRAIN["batch"]]
                 wsum = float(sum(ex_w[i] for i in idx))
                 opt.zero_grad()
-                total = 0.0
+                batch_loss = 0.0
                 for m0 in range(0, len(idx), micro):  # pieces of one batch: the same loss, less GPU memory
                     sub = idx[m0:m0 + micro]
                     L = max(len(ex_ids[i]) for i in sub)
@@ -234,16 +242,18 @@ class Detector:
                     logits = self.model(input_ids=x.to(self.dev), attention_mask=m.to(self.dev)).logits.float()
                     loss = (torch.nn.functional.cross_entropy(logits, y, reduction="none") * w).sum() / wsum
                     loss.backward()
-                    total += loss.item()
+                    batch_loss += loss.item()
                 torch.nn.utils.clip_grad_norm_(params, TRAIN["clip"])
                 for g in opt.param_groups:
-                    g["lr"] = lr_at(steps, total, lr, warmup)
+                    g["lr"] = lrs[steps]
+                applied.append(opt.param_groups[0]["lr"])
                 opt.step()
                 steps += 1
-                loss_sum += total
+                loss_sum += batch_loss
         self.model.eval()
+        assert steps == len(lrs), (steps, len(lrs))
         return dict(examples=len(ex_ids), steps=steps, mean_loss=loss_sum / max(steps, 1), skipped=False, lr=lr,
-                    warmup_steps=int(round(warmup * total)))
+                    warmup_steps=int(round(warmup * len(lrs))), lr_first=applied[0], lr_last=applied[-1])
 
     def micro_batch(self) -> int:
         """Examples per piece of a training batch: all 16 on a GPU of 30 GB or more, else 4 (a T4 or L4)."""

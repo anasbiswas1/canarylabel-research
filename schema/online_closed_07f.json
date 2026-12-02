@@ -1,0 +1,76 @@
+{
+ "online_part": "closed",
+ "G4": "not shown",
+ "correction_07e": "warm-up not applied; flat rate from the first step",
+ "g4_mean_rise": {
+  "07": -0.04419889502762431,
+  "07c": -0.04419889502762431
+ },
+ "low_updates_07c": [
+  31,
+  32
+ ],
+ "full_flood_rounds_07c": [
+  27,
+  28
+ ],
+ "control_07d": {
+  "0": {
+   "healthy": false,
+   "updates": 3
+  },
+  "1": {
+   "healthy": true,
+   "updates": 8
+  }
+ },
+ "collapse_07d_seed0": 2,
+ "part1_07e": [
+  {
+   "arm": "control",
+   "rho": 0.02,
+   "seed": 0,
+   "updates": 3,
+   "low_updates": 3,
+   "shares": [
+    0.05612244897959184,
+    1.0,
+    0.03913491246138002
+   ],
+   "mean_escalated_share": 0.3650857871469906,
+   "stopped": {
+    "round": 3,
+    "reason": "a third update with the lower limit at or below 0.05"
+   },
+   "healthy": false,
+   "taught": 345,
+   "taught_pass": 0,
+   "taught_after": 3
+  },
+  {
+   "arm": "control",
+   "rho": 0.02,
+   "seed": 1,
+   "updates": 2,
+   "low_updates": 2,
+   "shares": [
+    0.03987730061349693,
+    1.0,
+    1.0
+   ],
+   "mean_escalated_share": 0.679959100204499,
+   "stopped": {
+    "round": 3,
+    "reason": "benign documents sent to the labeller over the allowance before this update",
+    "benign_escalated": 980,
+    "benign": 980
+   },
+   "healthy": false,
+   "taught": 341,
+   "taught_pass": 0,
+   "taught_after": 2
+  }
+ ],
+ "tests": "121 passed, 1 warning",
+ "training_loop_test": "1 passed, 7 deselected, 1 warning"
+}
