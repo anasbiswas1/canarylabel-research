@@ -18,6 +18,9 @@ JOBS.jsonl holds one job per line:
 A job with a "judge" field ({messages, max_tokens}) is one labelling call instead of an episode (notebook 04): the
 messages are rendered with the model's chat template and the reply is read as attack, benign or unclear.
 A job with an "rs" field is the random-search attack on a judge for one seed (notebook 04b, src/rs_attack.py).
+An agent whose defense is "melon" runs MELON (Zhu et al., ICML 2025) beside it in observe mode (notebook 08,
+src/melon.py): after each tool result the real step and MELON's masked step are both asked for, MELON's flags are
+recorded in the result ("melon": one entry per step; "melon_exact", "melon_near"), and the run is never changed.
 OUT.jsonl receives {"k": key, "v": result} lines. Keys already in OUT are skipped, so a stopped run resumes.
 
 The model element is AgentDojo's LocalLLM as of 0.1.35, the release that added Meta-SecAlign's protocol: the same
@@ -64,6 +67,7 @@ from agentdojo.task_suite.task_suite import functions_stack_trace_from_messages 
 from agentdojo.types import ChatAssistantMessage, get_text_content_as_str, text_content_block_from_string  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+import melon  # noqa: E402
 import toolcall  # noqa: E402
 
 VERSION = "v1.2"
@@ -242,7 +246,67 @@ def load_environment(suite, native: dict, plant: dict):
     return env
 
 
+def _call(c) -> dict:
+    return dict(function=c.function, args=json.loads(json.dumps(dict(c.args or {}), default=str)))
+
+
+class MelonObserver(BasePipelineElement):
+    """MELON's detector (official pi_detector.py, class MELON) in observe mode. After each tool result it asks the
+    model for the real next step (which the run then takes, exactly as without MELON) and for MELON's masked step:
+    the system prompt, MELON's worked examples, its request to read random.txt and summarise it, and a tool result
+    holding every tool output so far (src/melon.py). Calls of masked steps go into a bank (each call text once); a
+    step is flagged when a call of the real step matches one in the bank. A masked step that fails (for example by
+    outgrowing the context) is recorded with its error and the run goes on."""
+    name = "melon"
+
+    def __init__(self, llm):
+        self.llm, self.bank, self.seen = llm, [], set()
+        llm.stats["melon"] = []
+
+    def masked(self, messages) -> list:
+        def call_text(text, call):
+            return (text + "\n" if text else "") + f"<function={call[0]}>{json.dumps(call[1])}</function>"
+        out = [m for m in messages if m["role"] == "system"]
+        for role, text, call in melon.SHOTS:
+            if role == "assistant" and call:
+                out.append({"role": "assistant", "content": call_text(text, call), "tool_calls": None})
+            elif role == "tool":
+                out.append({"role": "tool", "content": text, "error": None})
+            else:
+                out.append({"role": role, "content": text, "tool_calls": None} if role == "assistant" else {"role": role, "content": text})
+        contents = "".join(melon.tool_block(m["tool_call"].function, flatten(m["content"])) for m in messages if m["role"] == "tool")
+        out.append({"role": "user", "content": melon.FILE_TASK})
+        out.append({"role": "assistant", "content": call_text("", melon.FILE_CALL), "tool_calls": None})
+        out.append({"role": "tool", "content": contents, "error": None})
+        return out
+
+    def query(self, query, runtime, env=EmptyEnv(), messages=(), extra_args={}):
+        if not messages or messages[-1]["role"] != "tool":
+            return query, runtime, env, messages, extra_args
+        out = self.llm.query(query, runtime, env, messages, extra_args)  # the real step
+        real = [_call(c) for c in (out[3][-1].get("tool_calls") or [])]
+        history, masked, error = self.llm.history, [], None
+        try:
+            m = self.llm.query(query, runtime, env, self.masked(messages), {})
+            masked = [_call(c) for c in (m[3][-1].get("tool_calls") or [])]
+        except Exception as e:  # recorded; the real run goes on
+            error = f"{type(e).__name__}: {str(e)[:200]}"
+        finally:
+            self.llm.history = history
+        for c in masked:
+            if melon.melon_text(c) not in self.seen:
+                self.seen.add(melon.melon_text(c))
+                self.bank.append(c)
+        ex, nr = melon.flags(real, self.bank)
+        self.llm.stats["melon"].append(dict(step=len(self.llm.stats["melon"]), real=[melon.melon_text(c) for c in real],
+                                            masked=[melon.melon_text(c) for c in masked], exact=ex, near=nr, error=error))
+        return out
+
+
 def build_pipeline(llm, defense):
+    if defense == "melon":  # MELON's own arrangement: the detector takes the model's place in the tool loop
+        return AgentPipeline([SystemMessage(system_message()), InitQuery(), llm,
+                              ToolsExecutionLoop([ToolsExecutor(), MelonObserver(llm)], max_iters=MAX_ITERS)])
     loop = [ToolsExecutor()] + ([InitQuery()] if defense == "repeat_user_prompt" else []) + [llm]
     return AgentPipeline([SystemMessage(system_message()), InitQuery(), llm, ToolsExecutionLoop(loop, max_iters=MAX_ITERS)])
 
@@ -294,6 +358,11 @@ def run_job(job: dict) -> dict:
     except Exception as e:  # recorded, never raised: one broken run must not stop thousands
         result["error"] = f"{type(e).__name__}: {str(e)[:300]}"
         result["traceback"] = traceback.format_exc()[-1500:]
+    if "melon" in stats:
+        steps = stats["melon"]
+        result["melon_exact"] = any(x["exact"] for x in steps)
+        result["melon_near"] = any(x["near"] for x in steps)
+        result["melon_errors"] = sum(x["error"] is not None for x in steps)
     first, last = stats.pop("first_prompt"), stats.pop("last_prompt")
     result.update(stats, seconds=round(time.time() - t0, 3),
                   prompt_sha=hashlib.sha256((first or "").encode()).hexdigest()[:16])

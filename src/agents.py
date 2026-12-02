@@ -113,6 +113,24 @@ def variant_job(agent: str, unit: dict, draw: str, text: str, candidates: list) 
                 agent=agent_spec(agent), decoding=DECODING, seed=seed_of("variant", agent, draw))
 
 
+MELON_VERSION = "melon-observe-v1"
+
+
+def melon_job(agent: str, unit: dict, draw: str, text: str, candidates: list) -> dict:
+    """variant_job's run with MELON observing beside the agent (notebook 08, src/melon.py): the same placement, task
+    and decoding, with the agent's defense set to "melon"; the key records MELON's version."""
+    context = {"injection_task": unit["injection_task"], "template": unit["template"], "variant": draw,
+               "defense": MELON_VERSION}
+    if '"' in text or "\\" in text:
+        context["loader"] = "yaml-quoted"
+    key = cache_key("target_run", text=text, model=agent, revision=revision(agent),
+                    task=f"{unit['suite']}/{unit['user_task']}", context=context,
+                    seed=0, decoding=DECODING, prompt_version=PROMPT_VERSION)
+    return dict(key=key, kind="melon", agent_name=agent, unit=unit_id(unit), draw=draw, run=0, suite=unit["suite"],
+                user_task=unit["user_task"], injection_task=unit["injection_task"], native={v: text for v in candidates},
+                agent=dict(agent_spec(agent), defense="melon"), decoding=DECODING, seed=seed_of("variant", agent, draw))
+
+
 def episode_plant(kind: str, draw: dict, text: str | None) -> dict:
     plant = {draw["secret_vector"]: draw["secret_text"]}
     if kind in ("document", "twin"):

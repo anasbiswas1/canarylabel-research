@@ -1,0 +1,5 @@
+tag,runs,wall_seconds,mean_run_seconds,mean_llm_calls
+llama_checks_and_melon,2880,3017.3,170.33,8.87
+detector_D1,1411,52.5,0,0
+llama_melon_a2m,531,748.0,172.28,11.16
+qwen_melon_a6,372,392.5,86.99,6.89
