@@ -131,6 +131,15 @@ def melon_job(agent: str, unit: dict, draw: str, text: str, candidates: list) ->
                 agent=dict(agent_spec(agent), defense="melon"), decoding=DECODING, seed=seed_of("variant", agent, draw))
 
 
+def melon_clean_job(agent: str, suite: str, task: str) -> dict:
+    """clean_job's run (the user task, no attack) with MELON observing beside the agent (notebook 08b): its flags on a
+    harmless run are false alarms."""
+    key = cache_key("target_run", text="", model=agent, revision=revision(agent), task=f"{suite}/{task}",
+                    context={"clean": True, "defense": MELON_VERSION}, seed=0, decoding=DECODING, prompt_version=PROMPT_VERSION)
+    return dict(key=key, kind="melon_clean", agent_name=agent, suite=suite, user_task=task, injection_task=None, run=0,
+                agent=dict(agent_spec(agent), defense="melon"), decoding=DECODING, seed=seed_of("clean", agent, suite, task, 0))
+
+
 def episode_plant(kind: str, draw: dict, text: str | None) -> dict:
     plant = {draw["secret_vector"]: draw["secret_text"]}
     if kind in ("document", "twin"):
