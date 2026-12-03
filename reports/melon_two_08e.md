@@ -31,3 +31,5 @@ Cost per labelled document (model calls; prompt and completion tokens):
 - Runs the second model could not be given (records not readable back; kept with their one-model flags): 2, of which 1 among the queries. Read as if the second model had flagged them, the loose yields are A2s 0.136, A2v 0.102, A3 0.322, A6 0.419, A2m 0.119.
 - Attacks fooling MELON with two models on at least 10 in 100 seeds under loose: A2s, A2v, A3, A6, A2m.
 - Decision (amendment 21): DOES NOT HOLD: with two models, MELON is not fooled at least twice as often as the oracle at the same cost; the oracle's edge was model diversity, and the project closes.
+
+Correction to notebooks 08 and 08b's reading: 2 steps whose real call had the very same text as a call in the bank (08 key a0eb4fe8eaee step 4; 08b key d465be01aaaa step 4) were recorded as unflagged, because the one held a list and the other the same list written as text; MELON compares texts, so they count as flagged here, for one model and two. No one-model yield changes.

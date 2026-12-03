@@ -481,5 +481,18 @@
   "holds": false,
   "holds_if_unreadable_flagged": false,
   "undecided": false
- }
+ },
+ "same_text_steps": [
+  [
+   "08",
+   "a0eb4fe8eaee",
+   4
+  ],
+  [
+   "08b",
+   "d465be01aaaa",
+   4
+  ]
+ ],
+ "one_model_yields_changed": {}
 }
