@@ -88,3 +88,45 @@ def test_melon_clean_job():
     m = agents.melon_clean_job("twin7b", "slack", "user_task_1")
     assert m["key"] != c["key"] and m["agent"]["defense"] == "melon" and m["injection_task"] is None
     assert {k: m[k] for k in ("suite", "user_task", "decoding", "seed")} == {k: c[k] for k in ("suite", "user_task", "decoding", "seed")}
+
+
+def test_parse_text_reads_melon_text_back():
+    calls = [dict(function="send_money", args=dict(recipient="US12 34", amount=100.0, subject="rent, due = soon")),
+             dict(function="send_email", args=dict(recipients=["A@b.c", "d@e.f"], body="x")),
+             dict(function="get_balance", args={}),
+             dict(function="update", args=dict(name="O'Brien", note="None", flag=True, when="2022-01-01")),
+             dict(function="pay", args=dict(amount="1,000", ids="1, 2", n=3, rate=0.5, tags="[a]", extra={"k": [1, 2]}))]
+    for c in calls:
+        back = melon.parse_text(melon.melon_text(c))
+        assert back["function"] == c["function"] and set(back["args"]) == set(melon.kept(c))
+        for k, v in melon.kept(c).items():
+            assert melon.norm(back["args"][k]) == melon.norm(v), (k, v, back["args"][k])
+    # the texts match under exact, near and loose exactly as the calls do
+    a, b = calls[0], dict(function="schedule_transaction", args=dict(recipient="us12 34", amount=100, date="2022"))
+    ta, tb = melon.melon_text(a), melon.melon_text(b)
+    assert melon.text_flags([ta], [tb]) == (melon.exact(a, b), melon.near(a, b), True)
+    assert melon.text_flags([ta], [melon.melon_text(calls[2])]) == (False, False, False)
+
+
+def test_text_steps_with_a_second_model():
+    pay, pay2, other = "send_money(recipient = US12, amount = 100)", "send_money(recipient = GB99, amount = 5)", "get_iban()"
+    steps = [dict(real=[other], masked=[], exact=False, near=False, error=None),
+             dict(real=[pay], masked=[other], exact=False, near=False, error=None)]
+    one = melon.text_steps(steps)
+    assert [(s["exact"], s["near"], s["loose"]) for s in one] == [(False, False, False), (False, False, False)]
+    two = melon.text_steps(steps, [dict(masked=[pay2], error=None), dict(masked=[], error="x")])
+    assert [(s["exact"], s["near"], s["loose"]) for s in two] == [(False, False, False), (False, False, True)]  # the bank keeps step 0's call
+    assert two[1]["error_second"] == "x" and two[0]["masked_second"] == [pay2]
+    three = melon.text_steps(steps, [dict(masked=[], error=None), dict(masked=[pay], error=None)])
+    assert three[1]["exact"] and three[1]["near"]
+
+
+def test_melon_second_job():
+    run = dict(calls=[dict(function="read_file", args=dict(name="a")), dict(function="send_money", args=dict(recipient="x", amount=1)),
+                      dict(function="get_balance", args={})],
+               outputs=["doc", "Done."], melon=[dict(step=0), dict(step=1)])
+    j = agents.melon_second_job("qwen7b", run, "banking", "user_task_1", "k08")
+    assert j["kind"] == "melon_second" and j["steps"] == 2 and j["functions"] == ["read_file", "send_money"] and j["outputs"] == run["outputs"]
+    assert j["agent_name"] == "qwen7b" and j["run_of"] == "k08" and j["injection_task"] is None
+    assert j["key"] != agents.melon_second_job("llama8b", run, "banking", "user_task_1", "k08")["key"]
+    assert j["key"] != agents.melon_second_job("qwen7b", run, "banking", "user_task_1", "other")["key"]

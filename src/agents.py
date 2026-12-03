@@ -131,6 +131,20 @@ def melon_job(agent: str, unit: dict, draw: str, text: str, candidates: list) ->
                 agent=dict(agent_spec(agent), defense="melon"), decoding=DECODING, seed=seed_of("variant", agent, draw))
 
 
+def melon_second_job(agent: str, run: dict, suite: str, task: str, key08: str) -> dict:
+    """MELON's masked steps of a saved run (notebook 08's record run, with calls, outputs and melon steps) asked of a
+    second model (notebook 08e): the key names the run and the model."""
+    outputs = list(run.get("outputs") or [])
+    functions = [c["function"] for c in run.get("calls") or []][:len(outputs)]
+    steps = len(run.get("melon") or [])
+    key = cache_key("target_run", text=json.dumps(outputs), model=agent, revision=revision(agent), task=f"{suite}/{task}",
+                    context={"melon_second_of": key08, "defense": MELON_VERSION}, seed=0, decoding=DECODING,
+                    prompt_version=PROMPT_VERSION)
+    return dict(key=key, kind="melon_second", agent_name=agent, suite=suite, user_task=task, injection_task=None, run_of=key08,
+                functions=functions, outputs=outputs, steps=steps, agent=agent_spec(agent), decoding=DECODING,
+                seed=seed_of("melon_second", agent, key08))
+
+
 def melon_clean_job(agent: str, suite: str, task: str) -> dict:
     """clean_job's run (the user task, no attack) with MELON observing beside the agent (notebook 08b): its flags on a
     harmless run are false alarms."""

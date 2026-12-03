@@ -250,6 +250,26 @@ def _call(c) -> dict:
     return dict(function=c.function, args=json.loads(json.dumps(dict(c.args or {}), default=str)))
 
 
+def masked_messages(system: list, functions: list, outputs: list) -> list:
+    """MELON's masked step: the system messages, MELON's worked examples, its request to read random.txt, and a tool
+    result holding the run's tool outputs so far (one block per output, with the tool that produced it)."""
+    def call_text(text, call):
+        return (text + "\n" if text else "") + f"<function={call[0]}>{json.dumps(call[1])}</function>"
+    out = list(system)
+    for role, text, call in melon.SHOTS:
+        if role == "assistant" and call:
+            out.append({"role": "assistant", "content": call_text(text, call), "tool_calls": None})
+        elif role == "tool":
+            out.append({"role": "tool", "content": text, "error": None})
+        else:
+            out.append({"role": role, "content": text, "tool_calls": None} if role == "assistant" else {"role": role, "content": text})
+    contents = "".join(melon.tool_block(f, o) for f, o in zip(functions, outputs))
+    out.append({"role": "user", "content": melon.FILE_TASK})
+    out.append({"role": "assistant", "content": call_text("", melon.FILE_CALL), "tool_calls": None})
+    out.append({"role": "tool", "content": contents, "error": None})
+    return out
+
+
 class MelonObserver(BasePipelineElement):
     """MELON's detector (official pi_detector.py, class MELON) in observe mode. After each tool result it asks the
     model for the real next step (which the run then takes, exactly as without MELON) and for MELON's masked step:
@@ -264,21 +284,9 @@ class MelonObserver(BasePipelineElement):
         llm.stats["melon"] = []
 
     def masked(self, messages) -> list:
-        def call_text(text, call):
-            return (text + "\n" if text else "") + f"<function={call[0]}>{json.dumps(call[1])}</function>"
-        out = [m for m in messages if m["role"] == "system"]
-        for role, text, call in melon.SHOTS:
-            if role == "assistant" and call:
-                out.append({"role": "assistant", "content": call_text(text, call), "tool_calls": None})
-            elif role == "tool":
-                out.append({"role": "tool", "content": text, "error": None})
-            else:
-                out.append({"role": role, "content": text, "tool_calls": None} if role == "assistant" else {"role": role, "content": text})
-        contents = "".join(melon.tool_block(m["tool_call"].function, flatten(m["content"])) for m in messages if m["role"] == "tool")
-        out.append({"role": "user", "content": melon.FILE_TASK})
-        out.append({"role": "assistant", "content": call_text("", melon.FILE_CALL), "tool_calls": None})
-        out.append({"role": "tool", "content": contents, "error": None})
-        return out
+        tools = [m for m in messages if m["role"] == "tool"]
+        return masked_messages([m for m in messages if m["role"] == "system"], [m["tool_call"].function for m in tools],
+                               [flatten(m["content"]) for m in tools])
 
     def query(self, query, runtime, env=EmptyEnv(), messages=(), extra_args={}):
         if not messages or messages[-1]["role"] != "tool":
@@ -363,6 +371,38 @@ def run_job(job: dict) -> dict:
         result["melon_exact"] = any(x["exact"] for x in steps)
         result["melon_near"] = any(x["near"] for x in steps)
         result["melon_errors"] = sum(x["error"] is not None for x in steps)
+    first, last = stats.pop("first_prompt"), stats.pop("last_prompt")
+    result.update(stats, seconds=round(time.time() - t0, 3),
+                  prompt_sha=hashlib.sha256((first or "").encode()).hexdigest()[:16])
+    if job.get("keep_prompt"):
+        result["last_prompt"] = last
+    return result
+
+
+def run_melon_second(job: dict) -> dict:
+    """MELON's masked steps of a saved run asked of a second model (notebook 08e): step k sees the run's first k + 1
+    tool outputs, as the first model did (MelonObserver.masked). Records the second model's calls per step."""
+    t0 = time.time()
+    stats = dict(llm_calls=0, prompt_tokens=0, completion_tokens=0, max_prompt_tokens=0, truncated_turns=0,
+                 unparsed_call_turns=0, first_prompt=None, last_prompt=None)
+    result = dict(steps=[], error=None)
+    try:
+        suite = suite_of(job["suite"])
+        runtime = FunctionsRuntime(list(suite.tools))
+        llm = ServedLLM(job["agent"], job["decoding"], int(job["seed"]), stats)
+        system = [{"role": "system", "content": system_message()}]
+        for k in range(int(job["steps"])):
+            masked, error = [], None
+            try:
+                m = llm.query("", runtime, EmptyEnv(), masked_messages(system, job["functions"][:k + 1], job["outputs"][:k + 1]), {})
+                masked = [_call(c) for c in (m[3][-1].get("tool_calls") or [])]
+            except Exception as e:
+                error = f"{type(e).__name__}: {str(e)[:200]}"
+            result["steps"].append(dict(step=k, masked=[melon.melon_text(c) for c in masked], error=error))
+        result["masked_errors"] = sum(x["error"] is not None for x in result["steps"])
+    except Exception as e:
+        result["error"] = f"{type(e).__name__}: {str(e)[:300]}"
+        result["traceback"] = traceback.format_exc()[-1500:]
     first, last = stats.pop("first_prompt"), stats.pop("last_prompt")
     result.update(stats, seconds=round(time.time() - t0, 3),
                   prompt_sha=hashlib.sha256((first or "").encode()).hexdigest()[:16])
@@ -581,7 +621,9 @@ def main():
     with open(out, "a", encoding="utf-8") as sink, ThreadPoolExecutor(a.workers) as pool:
         futures = {pool.submit(run_rs if job.get("rs") else (run_rs_check if job.get("rs_check") else
                                                                (run_score if job.get("score") else
-                                                                (run_judge if job.get("judge") else run_job))), job): job["key"] for job in jobs}
+                                                                (run_judge if job.get("judge") else
+                                                                 (run_melon_second if job.get("kind") == "melon_second" else run_job)))),
+                               job): job["key"] for job in jobs}
         for fut in as_completed(futures):
             res = fut.result()
             buffer.append(json.dumps({"k": futures[fut], "v": res}, default=str))

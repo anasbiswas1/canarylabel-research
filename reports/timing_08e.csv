@@ -1,0 +1,3 @@
+tag,runs,wall_seconds,mean_run_seconds,mean_llm_calls
+qwen_second_for_t1,2152,1523.9,108.22,5.16
+llama_second_for_t2,499,392.8,56.71,3.12

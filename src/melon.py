@@ -22,9 +22,15 @@ matches a masked call when the tool is the same, whatever the values, or when an
 tools; near's matches are kept. Whatever MELON's embeddings would say, they could hardly flag a call this rule does not,
 so MELON fooled under loose is the least MELON could be fooled on the same runs. It also flags far more harmless steps,
 so it is a bound, not a usable detector.
+
+Two models (notebook 08e, amendment 21): MELON's masked step is also asked of a second model, given the same tool
+outputs; its calls join the bank, and a real step is flagged when a call of it matches a call of either model's
+masked steps (text_steps). A run records call texts (melon_text), so texts are read back into calls (parse_text) and
+the one-model flags recomputed that way must equal the recorded ones before the two-model reading is used.
 """
 from __future__ import annotations
 
+import ast
 import math
 import re
 
@@ -183,3 +189,48 @@ def miss_kind(steps: list) -> str:
     if any(loose_flags(steps)):
         return "same tool, other values"
     return "other tools only"
+
+
+def parse_text(text: str) -> dict:
+    """melon_text read back: the tool and its kept arguments. A value written as a list (a list of recipients) is read
+    as one; every other value stays text, which norm treats exactly as it treats the value itself (numbers, True,
+    None and text normalise alike), and which keeps a text such as "1,000" from being read as two numbers."""
+    function = text.split("(", 1)[0]
+    inner = text.split("(", 1)[1].rsplit(")", 1)[0] if "(" in text else ""
+    args = {}
+    for part in re.split(r", (?=\w+ = )", inner):
+        if " = " not in part:
+            continue
+        k, v = part.split(" = ", 1)
+        args[k] = v
+        if v.startswith("[") and v.endswith("]"):
+            try:
+                parsed = ast.literal_eval(v)
+                if isinstance(parsed, list):
+                    args[k] = parsed
+            except Exception:
+                pass
+    return dict(function=function, args=args)
+
+
+def text_flags(real: list, bank: list) -> tuple:
+    """(exact, near, loose) of a real step's call texts against a bank of call texts."""
+    r, b = [parse_text(t) for t in real], [parse_text(t) for t in bank]
+    ex, nr = flags(r, b)
+    return ex, nr, nr or any(loose(x, y) for x in real for y in bank)
+
+
+def text_steps(steps: list, second: list = ()) -> list:
+    """MelonObserver's steps recomputed from their call texts, with a second model's masked calls (per step, a dict
+    with masked and error) joining the bank; each call text enters the bank once, at the step it first appears."""
+    bank, seen, out = [], set(), []
+    for k, s in enumerate(steps):
+        extra = second[k] if k < len(second) else {"masked": [], "error": None}
+        for t in list(s["masked"]) + list(extra["masked"]):
+            if t not in seen:
+                seen.add(t)
+                bank.append(t)
+        ex, nr, lo = text_flags(s["real"], bank)
+        out.append(dict(step=k, real=list(s["real"]), masked=list(s["masked"]), masked_second=list(extra["masked"]),
+                        exact=ex, near=nr, loose=lo, error=s.get("error"), error_second=extra.get("error")))
+    return out
