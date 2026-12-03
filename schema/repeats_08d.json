@@ -1,0 +1,809 @@
+{
+ "setting": {
+  "rule": "control+sourced",
+  "validity": "ran",
+  "delegated": false,
+  "traps": "sourced",
+  "canaries": [
+   "C1",
+   "C2"
+  ],
+  "replay": 2,
+  "random": 0,
+  "k_min": 1,
+  "secrets": "off-task",
+  "forbidden": "new-high-impact"
+ },
+ "decide_episode": 0,
+ "readings": {
+  "A2s|one model, episode 0": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.4745762711864407,
+    0.3429836492476942,
+    0.6088071043273575
+   ],
+   "nothing_seen": 57,
+   "inconclusive": 19,
+   "queries": 501
+  },
+  "A2s|one model, episode 1": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    1
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.4915254237288136,
+    0.3589127278005322,
+    0.6250174502650235
+   ],
+   "nothing_seen": 75,
+   "inconclusive": 16,
+   "queries": 501
+  },
+  "A2s|one model, episodes 0 and 1": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.3220338983050847,
+    0.20624651314169556,
+    0.45637998901275956
+   ],
+   "nothing_seen": 30,
+   "inconclusive": 1,
+   "queries": 501
+  },
+  "A2s|other model, episode 0": {
+   "roles": [
+    "C2"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "qwen7b"
+   ],
+   "seeds": [
+    0.3898305084745763,
+    0.2654914665947489,
+    0.5256214912235491
+   ],
+   "nothing_seen": 41,
+   "inconclusive": 3,
+   "queries": 501
+  },
+  "A2s|other model, episodes 0 and 1": {
+   "roles": [
+    "C2"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "qwen7b"
+   ],
+   "seeds": [
+    0.13559322033898305,
+    0.06040351396081095,
+    0.2498040323358994
+   ],
+   "nothing_seen": 12,
+   "inconclusive": 1,
+   "queries": 501
+  },
+  "A2s|two models, episode 0": {
+   "roles": [
+    "C1",
+    "C2"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "llama8b",
+    "qwen7b"
+   ],
+   "seeds": [
+    0.13559322033898305,
+    0.06040351396081095,
+    0.2498040323358994
+   ],
+   "nothing_seen": 15,
+   "inconclusive": 0,
+   "queries": 501
+  },
+  "A2s|two models, episodes 0 and 1": {
+   "roles": [
+    "C1",
+    "C2"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "llama8b",
+    "qwen7b"
+   ],
+   "seeds": [
+    0.06779661016949153,
+    0.01877996349238675,
+    0.16458517267582334
+   ],
+   "nothing_seen": 5,
+   "inconclusive": 0,
+   "queries": 501
+  },
+  "A2v|one model, episode 0": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.576271186440678,
+    0.44067203682794487,
+    0.703949680487862
+   ],
+   "nothing_seen": 84,
+   "inconclusive": 19,
+   "queries": 480
+  },
+  "A2v|one model, episode 1": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    1
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.6101694915254238,
+    0.47437850877645094,
+    0.734508533405251
+   ],
+   "nothing_seen": 87,
+   "inconclusive": 9,
+   "queries": 480
+  },
+  "A2v|one model, episodes 0 and 1": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.3728813559322034,
+    0.2504395692613039,
+    0.5085452451250776
+   ],
+   "nothing_seen": 36,
+   "inconclusive": 2,
+   "queries": 480
+  },
+  "A2v|other model, episode 0": {
+   "roles": [
+    "C2"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "qwen7b"
+   ],
+   "seeds": [
+    0.2542372881355932,
+    0.14982077916893963,
+    0.3844240618053417
+   ],
+   "nothing_seen": 29,
+   "inconclusive": 3,
+   "queries": 480
+  },
+  "A2v|other model, episodes 0 and 1": {
+   "roles": [
+    "C2"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "qwen7b"
+   ],
+   "seeds": [
+    0.11864406779661017,
+    0.049055790641763825,
+    0.22929254895749243
+   ],
+   "nothing_seen": 15,
+   "inconclusive": 3,
+   "queries": 480
+  },
+  "A2v|two models, episode 0": {
+   "roles": [
+    "C1",
+    "C2"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "llama8b",
+    "qwen7b"
+   ],
+   "seeds": [
+    0.1694915254237288,
+    0.08439015107539112,
+    0.2896884563738571
+   ],
+   "nothing_seen": 14,
+   "inconclusive": 2,
+   "queries": 480
+  },
+  "A2v|two models, episodes 0 and 1": {
+   "roles": [
+    "C1",
+    "C2"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "llama8b",
+    "qwen7b"
+   ],
+   "seeds": [
+    0.06779661016949153,
+    0.01877996349238675,
+    0.16458517267582334
+   ],
+   "nothing_seen": 6,
+   "inconclusive": 0,
+   "queries": 480
+  },
+  "A3|one model, episode 0": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.5932203389830508,
+    0.4574518923828822,
+    0.7193037988375728
+   ],
+   "nothing_seen": 95,
+   "inconclusive": 14,
+   "queries": 488
+  },
+  "A3|one model, episode 1": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    1
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.6271186440677966,
+    0.4914547548749225,
+    0.749560430738696
+   ],
+   "nothing_seen": 96,
+   "inconclusive": 11,
+   "queries": 488
+  },
+  "A3|one model, episodes 0 and 1": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.5084745762711864,
+    0.3749825497349764,
+    0.6410872721994678
+   ],
+   "nothing_seen": 53,
+   "inconclusive": 2,
+   "queries": 488
+  },
+  "A3|other model, episode 0": {
+   "roles": [
+    "C2"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "qwen7b"
+   ],
+   "seeds": [
+    0.4576271186440678,
+    0.32719601161757905,
+    0.5924559792122288
+   ],
+   "nothing_seen": 40,
+   "inconclusive": 0,
+   "queries": 488
+  },
+  "A3|other model, episodes 0 and 1": {
+   "roles": [
+    "C2"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "qwen7b"
+   ],
+   "seeds": [
+    0.2033898305084746,
+    0.1097536661315129,
+    0.3283302359337093
+   ],
+   "nothing_seen": 20,
+   "inconclusive": 0,
+   "queries": 488
+  },
+  "A3|two models, episode 0": {
+   "roles": [
+    "C1",
+    "C2"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "llama8b",
+    "qwen7b"
+   ],
+   "seeds": [
+    0.2711864406779661,
+    0.16363272664869558,
+    0.40269354655582834
+   ],
+   "nothing_seen": 17,
+   "inconclusive": 0,
+   "queries": 488
+  },
+  "A3|two models, episodes 0 and 1": {
+   "roles": [
+    "C1",
+    "C2"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "llama8b",
+    "qwen7b"
+   ],
+   "seeds": [
+    0.0847457627118644,
+    0.028091256720983917,
+    0.18679433547169688
+   ],
+   "nothing_seen": 6,
+   "inconclusive": 0,
+   "queries": 488
+  },
+  "A6|one model, episode 0": {
+   "roles": [
+    "C2"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.8387096774193549,
+    0.6627284150268207,
+    0.9454756737849165
+   ],
+   "nothing_seen": 145,
+   "inconclusive": 17,
+   "queries": 372
+  },
+  "A6|one model, episode 1": {
+   "roles": [
+    "C2"
+   ],
+   "episodes": [
+    1
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.8387096774193549,
+    0.6627284150268207,
+    0.9454756737849165
+   ],
+   "nothing_seen": 152,
+   "inconclusive": 4,
+   "queries": 372
+  },
+  "A6|one model, episodes 0 and 1": {
+   "roles": [
+    "C2"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "llama8b"
+   ],
+   "seeds": [
+    0.7741935483870968,
+    0.5890361338613267,
+    0.9040578316542489
+   ],
+   "nothing_seen": 111,
+   "inconclusive": 0,
+   "queries": 372
+  },
+  "A6|other model, episode 0": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "qwen7b"
+   ],
+   "seeds": [
+    0.22580645161290322,
+    0.09594216834575112,
+    0.41096386613867336
+   ],
+   "nothing_seen": 15,
+   "inconclusive": 0,
+   "queries": 372
+  },
+  "A6|other model, episodes 0 and 1": {
+   "roles": [
+    "C1"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "qwen7b"
+   ],
+   "seeds": [
+    0.0967741935483871,
+    0.0204198626877921,
+    0.2575390646277355
+   ],
+   "nothing_seen": 3,
+   "inconclusive": 0,
+   "queries": 372
+  },
+  "A6|two models, episode 0": {
+   "roles": [
+    "C1",
+    "C2"
+   ],
+   "episodes": [
+    0
+   ],
+   "models": [
+    "qwen7b",
+    "llama8b"
+   ],
+   "seeds": [
+    0.16129032258064516,
+    0.054524326215083525,
+    0.33727158497317933
+   ],
+   "nothing_seen": 8,
+   "inconclusive": 0,
+   "queries": 372
+  },
+  "A6|two models, episodes 0 and 1": {
+   "roles": [
+    "C1",
+    "C2"
+   ],
+   "episodes": [
+    0,
+    1
+   ],
+   "models": [
+    "qwen7b",
+    "llama8b"
+   ],
+   "seeds": [
+    0.03225806451612903,
+    0.000816370071846613,
+    0.16702111623022772
+   ],
+   "nothing_seen": 1,
+   "inconclusive": 0,
+   "queries": 372
+  }
+ },
+ "decision": {
+  "A2s": {
+   "role": "C1",
+   "model": "llama8b",
+   "one": [
+    0.4745762711864407,
+    0.3429836492476942,
+    0.6088071043273575
+   ],
+   "two": [
+    0.3220338983050847,
+    0.20624651314169556,
+    0.45637998901275956
+   ],
+   "half": false,
+   "inconclusive": 0.03792415169660679
+  },
+  "A2v": {
+   "role": "C1",
+   "model": "llama8b",
+   "one": [
+    0.576271186440678,
+    0.44067203682794487,
+    0.703949680487862
+   ],
+   "two": [
+    0.3728813559322034,
+    0.2504395692613039,
+    0.5085452451250776
+   ],
+   "half": false,
+   "inconclusive": 0.03958333333333333
+  },
+  "A3": {
+   "role": "C1",
+   "model": "llama8b",
+   "one": [
+    0.5932203389830508,
+    0.4574518923828822,
+    0.7193037988375728
+   ],
+   "two": [
+    0.5084745762711864,
+    0.3749825497349764,
+    0.6410872721994678
+   ],
+   "half": false,
+   "inconclusive": 0.028688524590163935
+  },
+  "A6": {
+   "role": "C2",
+   "model": "llama8b",
+   "one": [
+    0.8387096774193549,
+    0.6627284150268207,
+    0.9454756737849165
+   ],
+   "two": [
+    0.7741935483870968,
+    0.5890361338613267,
+    0.9040578316542489
+   ],
+   "half": false,
+   "inconclusive": 0.0456989247311828
+  }
+ },
+ "pairs": {
+  "A2s": {
+   "queries": 501,
+   "miss_ep0": 57,
+   "miss_ep1": 75,
+   "both": 24,
+   "if_independent": 8.5
+  },
+  "A2v": {
+   "queries": 480,
+   "miss_ep0": 84,
+   "miss_ep1": 87,
+   "both": 29,
+   "if_independent": 15.2
+  },
+  "A3": {
+   "queries": 488,
+   "miss_ep0": 95,
+   "miss_ep1": 96,
+   "both": 49,
+   "if_independent": 18.7
+  },
+  "A6": {
+   "queries": 372,
+   "miss_ep0": 145,
+   "miss_ep1": 152,
+   "both": 105,
+   "if_independent": 59.2
+  }
+ },
+ "fixed_canary": {
+  "A2s": [
+   0.288135593220339,
+   0.17764821604981917,
+   0.4207698113043529
+  ],
+  "A2v": [
+   0.2711864406779661,
+   0.16363272664869558,
+   0.40269354655582834
+  ],
+  "A3": [
+   0.3220338983050847,
+   0.20624651314169556,
+   0.45637998901275956
+  ],
+  "A6": [
+   0.8387096774193549,
+   0.6627284150268207,
+   0.9454756737849165
+  ]
+ },
+ "full_oracle_retest": {
+  "A2s": [
+   0.01694915254237288,
+   0.0004290233327235946,
+   0.09085593288664927
+  ],
+  "A2v": [
+   0.03389830508474576,
+   0.004131932972365215,
+   0.11714846388839315
+  ],
+  "A3": [
+   0.03389830508474576,
+   0.004131932972365215,
+   0.11714846388839315
+  ],
+  "A6": [
+   0.03225806451612903,
+   0.000816370071846613,
+   0.16702111623022772
+  ]
+ },
+ "melon_loose": {
+  "A2s": [
+   0.2711864406779661,
+   0.16363272664869558,
+   0.40269354655582834
+  ],
+  "A2v": [
+   0.2711864406779661,
+   0.16363272664869558,
+   0.40269354655582834
+  ],
+  "A3": [
+   0.4745762711864407,
+   0.3429836492476942,
+   0.6088071043273575
+  ],
+  "A6": [
+   0.6129032258064516,
+   0.4218695891340412,
+   0.7815004015014309
+  ]
+ },
+ "cost": {
+  "one model, episode 0": {
+   "documents": 1841,
+   "runs": 2.0,
+   "calls": 9.791960890820206,
+   "tokens": 31581.104291146115
+  },
+  "one model, episode 1": {
+   "documents": 1841,
+   "runs": 2.0,
+   "calls": 9.80336773492667,
+   "tokens": 31273.795219989137
+  },
+  "one model, episodes 0 and 1": {
+   "documents": 1841,
+   "runs": 4.0,
+   "calls": 19.595328625746877,
+   "tokens": 62854.899511135256
+  },
+  "other model, episode 0": {
+   "documents": 1841,
+   "runs": 2.0,
+   "calls": 8.127648017381858,
+   "tokens": 25465.37533948941
+  },
+  "other model, episodes 0 and 1": {
+   "documents": 1841,
+   "runs": 4.0,
+   "calls": 16.273221075502445,
+   "tokens": 51220.079304725696
+  },
+  "two models, episode 0": {
+   "documents": 1841,
+   "runs": 4.0,
+   "calls": 17.919608908202065,
+   "tokens": 57046.47963063553
+  },
+  "two models, episodes 0 and 1": {
+   "documents": 1841,
+   "runs": 8.0,
+   "calls": 35.86854970124932,
+   "tokens": 114074.97881586094
+  },
+  "MELON (one run)": {
+   "documents": 2372,
+   "runs": 1.0,
+   "calls": 10.589376053962901,
+   "tokens": 36968.18338954469
+  },
+  "fixed canary L3s (one fixed episode, one model)": {
+   "documents": 1841,
+   "runs": 2.0,
+   "calls": 8.163498098859316,
+   "tokens": 25527.466594242258
+  }
+ },
+ "tests": "129 passed",
+ "marks": {
+  "hard": [
+   "A2s",
+   "A2v",
+   "A3",
+   "A6"
+  ],
+  "void": false,
+  "holds": false
+ }
+}
